@@ -1,0 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+const root = process.cwd();
+const google = JSON.parse(fs.readFileSync(path.join(root, "data/google.json"), "utf8"));
+const trustpilot = JSON.parse(fs.readFileSync(path.join(root, "data/trustpilot.json"), "utf8"));
+const fail = (message) => { console.error(`Data validation failed: ${message}`); process.exit(1); };
+if (google.length !== 83) fail(`expected 83 Google reviews, found ${google.length}`);
+if (trustpilot.length !== 81) fail(`expected 81 Trustpilot reviews, found ${trustpilot.length}`);
+if (google.length + trustpilot.length !== 164) fail("expected 164 total reviews");
+if (!google.every((r) => r.star_rating === 5)) fail("not every Google rating is 5");
+if (!trustpilot.every((r) => r.rating === 5)) fail("not every Trustpilot rating is 5");
+const ids = [...google.map((r) => `google:${r.review_id}`), ...trustpilot.map((r) => `trustpilot:${r.id}`)];
+if (new Set(ids).size !== 164) fail("review IDs are not unique within source");
+if (!google.every((r) => r.reviewer_name && r.displayed_date && (typeof r.body === "string" || r.body === null) && r.source)) fail("a Google review is missing required data");
+if (!trustpilot.every((r) => r.reviewer_display_name && r.publication_date && r.body && r.canonical_url)) fail("a Trustpilot review is missing required data");
+console.log("Data valid: 83 Google + 81 Trustpilot = 164 five-star reviews; IDs and required fields verified.");
